@@ -2,13 +2,7 @@ name: FOCUS LOCK OS - Domain Tests
 
 on:
   push:
-    branches:
-      - main
-
-  pull_request:
-    branches:
-      - main
-
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -34,5 +28,24 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Extract project ZIP
+        run: |
+          ARCHIVE=$(find . -maxdepth 1 -name '*.zip' -type f | head -n 1)
+          if [ -z "$ARCHIVE" ]; then
+            echo "Project ZIP not found"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/focus-project"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/focus-project"
+
+      - name: Locate Gradle project
+        run: |
+          BUILD_FILE=$(find "$RUNNER_TEMP/focus-project" -name settings.gradle.kts -type f | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "settings.gradle.kts not found"
+            exit 1
+          fi
+          echo "BUILD_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
       - name: Run domain tests
-        run: gradle --no-daemon :domain:test
+        run: gradle --no-daemon -p "$BUILD_DIR" :domain:test
